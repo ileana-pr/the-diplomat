@@ -41,3 +41,40 @@ create table if not exists senate_sessions (
   list_checked_at timestamptz,
   primary key (congress, session)
 );
+
+-- house clerk files live under a calendar year, not congress/session.
+-- file_mark empty means the roll xml has not been downloaded yet.
+create table if not exists house_votes (
+  year int not null,
+  number int not null,
+  vote_date timestamptz,
+  question text,
+  result text,
+  bill text,
+  title text,
+  yeas int,
+  nays int,
+  file_mark text,
+  claimed_at timestamptz,
+  primary key (year, number)
+);
+
+-- one row per representative per house roll call
+create table if not exists house_positions (
+  year int not null,
+  number int not null,
+  bioguide_id text not null,
+  state text,
+  last_name text,
+  vote_cast text,
+  primary key (year, number, bioguide_id)
+);
+
+create index if not exists house_positions_state on house_positions (year, state);
+
+-- highest roll number we have seen for the year, and when we last checked
+create table if not exists house_years (
+  year int not null primary key,
+  highest_known int,
+  list_checked_at timestamptz
+);

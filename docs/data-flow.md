@@ -68,9 +68,10 @@ the-diplomat/
   scripts/census-counties.js  # Downloads the Census county file and fills geoid, name, and state.
   scripts/db-setup.js       # Creates the database tables.
   scripts/senate-upload.js  # Uploads vote files in data/senate to the database.
-  db/schema.sql             # The database tables. Senate votes live here.
+  db/schema.sql             # The database tables. House and Senate votes live here.
   lib/                      # Feed building. geo.js, federal.js, state.js, county.js.
     senate-db.js            # Reads and writes Senate votes in the database.
+    house-db.js             # Reads and writes House roll calls in the database.
   test/                     # Sample responses, including an Orange County address.
     fixtures/counties.json  # One filled Orange County record, used only by tests.
   docs/data-flow.md         # This document.

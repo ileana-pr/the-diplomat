@@ -28,15 +28,15 @@ Put `CONGRESS_API_KEY` and `OPENSTATES_API_KEY` in the Vercel project settings. 
 
 ## Database
 
-Senate votes are saved in a Postgres database from [Neon](https://neon.com), connected to the Vercel project. Vercel gives the live site the database address as `DATABASE_URL`. The tables are listed in [db/schema.sql](db/schema.sql).
+House and Senate votes are saved in a Postgres database from [Neon](https://neon.com), connected to the Vercel project. Vercel gives the live site the database address as `DATABASE_URL`. The tables are listed in [db/schema.sql](db/schema.sql).
 
 ```
 vercel env pull          writes DATABASE_URL to .env.local, for this computer
 npm run db:setup         creates the tables
-npm run senate:upload    uploads vote files saved in data/senate
+npm run senate:upload    uploads Senate vote files saved in data/senate
 ```
 
-All three are safe to run again. Without `DATABASE_URL`, the site still runs and keeps Senate votes in memory until the server stops.
+All three are safe to run again. Without `DATABASE_URL`, the site still runs and keeps House and Senate votes in memory until the server stops.
 
 ## API keys (both free)
 
@@ -53,7 +53,7 @@ Put them in `.env`. The site runs without them, with less data.
 | --- | --- |
 | Your districts | U.S. Census geocoder (address to congressional, state senate, state house, county) |
 | Who your members of Congress are | [unitedstates/congress-legislators](https://github.com/unitedstates/congress-legislators) |
-| House votes | Office of the Clerk roll-call XML (latest 20 votes). The yearly index page no longer loads, so the app finds the newest roll-call file directly. |
+| House votes | Office of the Clerk roll-call XML for the calendar year, saved in the database. A visit finds the highest roll number at most every 15 minutes, then downloads up to 20 missing vote files (newest first). Saved rolls are not downloaded again. The yearly index page often 404s, so the app can also find the newest roll by probing the files. |
 | Senate votes | Senate.gov roll-call XML for the current session, saved in the database. A visit downloads the list of roll calls at most every 15 minutes, then up to 20 vote files: ones the list shows as changed, then ones not saved yet. A saved file that matches the list is not downloaded again. |
 | Federal bills | Congress.gov API |
 | Virginia General Assembly | Open States / Plural API |
@@ -71,5 +71,5 @@ County records live in one list, `data/counties.json`. `npm run census` download
 ## Known limits of this first version
 
 - Orange County supervisors are listed as a whole board. The site doesn't yet work out which supervisor district your address is in.
-- House votes are the latest 20 roll calls. Senate votes are every saved roll call in the current session. The feed shows 30 cards at a time.
+- House and Senate votes accumulate in the database: each visit downloads up to 20 new roll-call files per chamber. The feed shows 30 cards at a time.
 - Data is cached in memory for 10 to 60 minutes. Restart the server to refresh right away.
