@@ -23,21 +23,55 @@
   </header>
 
   <main class="wrap">
-    <section id="welcome" class="welcome">
-      <h1>What your government did, for your address.</h1>
-      <p>Enter your home address to see your county supervisors, state legislators and members of Congress, how they voted, and what they sponsored, in one feed.</p>
-      <p class="fine">Your address is only used to look up your districts with the U.S. Census geocoder. It's saved in this browser so you don't have to retype it.</p>
+    <section id="board" class="board">
+      <div class="board-head">
+        <h1>Federal legislation</h1>
+        <p>Bills and resolutions in the current Congress, newest activity first. Enter your address above to see what <em>your</em> representatives did.</p>
+      </div>
+      <div id="board-filters" class="filters board-filters" role="search" aria-label="Filter legislation">
+        <form id="board-search" class="board-search">
+          <label for="board-q" class="sr-only">Search bills</label>
+          <input id="board-q" name="q" type="search" placeholder="Search title or bill number" autocomplete="off" />
+          <button type="submit">Search</button>
+        </form>
+        <div class="chips" data-board-group="measure">
+          <button type="button" class="chip" data-value="">Everything</button>
+          <button type="button" class="chip on" data-value="bills">Bills</button>
+          <button type="button" class="chip" data-value="resolutions">Resolutions</button>
+        </div>
+        <div class="chips" data-board-group="chamber">
+          <button type="button" class="chip on" data-value="">Both chambers</button>
+          <button type="button" class="chip" data-value="House">House</button>
+          <button type="button" class="chip" data-value="Senate">Senate</button>
+        </div>
+        <div class="chips" data-board-group="since">
+          <button type="button" class="chip on" data-value="">Any time</button>
+          <button type="button" class="chip" data-value="7d">Past week</button>
+          <button type="button" class="chip" data-value="30d">Past month</button>
+        </div>
+        <div class="chips" data-board-group="status">
+          <button type="button" class="chip on" data-value="">Any status</button>
+          <button type="button" class="chip" data-value="committee">In committee</button>
+          <button type="button" class="chip" data-value="moving">Moving forward</button>
+          <button type="button" class="chip" data-value="law">Became law</button>
+          <button type="button" class="chip" data-value="failed">Failed / vetoed</button>
+        </div>
+      </div>
+      <p id="board-status" class="board-status" hidden></p>
+      <ol id="board-feed" class="feed"></ol>
+      <button type="button" class="btn more" id="board-more" hidden>Show more</button>
     </section>
 
     <section id="loading" class="loading" hidden>
       <div class="spinner" aria-hidden="true"></div>
-      <p>Looking up your districts and gathering votes, bills and meetings. This can take 10 to 20 seconds the first time.</p>
+      <p id="loading-copy">Looking up your districts and gathering votes, bills and meetings. This can take 10 to 20 seconds the first time.</p>
     </section>
 
     <section id="error" class="error" hidden role="alert"></section>
 
     <section id="results" hidden>
       <div id="location" class="location"></div>
+      <p class="back-board"><a href="/">← All federal legislation</a></p>
       <div class="layout">
         <aside class="reps">
           <h2>Your representatives</h2>

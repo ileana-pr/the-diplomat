@@ -12,6 +12,7 @@
     "census": "node scripts/census-counties.js",
     "db:setup": "node scripts/db-setup.js",
     "senate:upload": "node scripts/senate-upload.js",
+    "bills:sync": "node scripts/bills-sync.js",
     "qa:addresses": "node scripts/qa-addresses.js",
     "test": "node --test test/*.test.js && node scripts/qa-addresses.js"
   },

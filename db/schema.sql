@@ -78,3 +78,31 @@ create table if not exists house_years (
   highest_known int,
   list_checked_at timestamptz
 );
+
+-- federal bill catalog for the main legislation page (metadata only, no full text).
+create table if not exists federal_bills (
+  congress int not null,
+  bill_type text not null,
+  number text not null,
+  title text,
+  introduced_date date,
+  latest_action_date date,
+  latest_action_text text,
+  origin_chamber text,
+  update_date timestamptz,
+  url text,
+  primary key (congress, bill_type, number)
+);
+
+create index if not exists federal_bills_latest
+  on federal_bills (latest_action_date desc nulls last, introduced_date desc nulls last);
+
+create index if not exists federal_bills_update
+  on federal_bills (update_date desc nulls last);
+
+-- when we last pulled from congress.gov for this congress
+create table if not exists federal_bill_sync (
+  congress int not null primary key,
+  checked_at timestamptz,
+  full_synced_at timestamptz
+);

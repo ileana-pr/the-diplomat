@@ -42,10 +42,22 @@ a { color: var(--navy); }
 .addr-form button, .btn { padding: 10px 16px; border: 0; border-radius: 8px; background: var(--navy); color: #fff; font-weight: 600; font-size: .95rem; cursor: pointer; white-space: nowrap; }
 @media (prefers-color-scheme: dark) { .addr-form button { color: #10151b; } }
 
-.welcome { max-width: 680px; padding: 56px 0 24px; }
-.welcome h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.15; margin: 0 0 12px; }
-.welcome p { font-size: 1.1rem; color: var(--muted); }
-.welcome .fine { font-size: .9rem; }
+.board { padding: 36px 0 32px; }
+.board-head { max-width: 720px; margin-bottom: 18px; }
+.board-head h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.8rem, 4vw, 2.4rem); line-height: 1.15; margin: 0 0 10px; }
+.board-head p { font-size: 1.05rem; color: var(--muted); margin: 0; }
+.board-status { font-size: .9rem; color: var(--muted); margin: 0 0 14px; }
+.status-pill { font-size: .72rem; font-weight: 650; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); }
+.status-pill.status-committee { color: var(--county); border-color: color-mix(in srgb, var(--county) 35%, var(--line)); }
+.status-pill.status-moving { color: var(--state); border-color: color-mix(in srgb, var(--state) 35%, var(--line)); }
+.status-pill.status-law { color: var(--yea); border-color: color-mix(in srgb, var(--yea) 35%, var(--line)); }
+.status-pill.status-failed { color: var(--nay); border-color: color-mix(in srgb, var(--nay) 35%, var(--line)); }
+.board-filters { margin: 0 0 8px; }
+.board-search { display: flex; gap: 8px; flex: 1 1 220px; min-width: 200px; max-width: 420px; }
+.board-search input { flex: 1; min-width: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: .95rem; background: var(--surface); color: var(--ink); }
+.board-search button { padding: 8px 14px; border: 0; border-radius: 8px; background: var(--navy); color: #fff; font-weight: 600; font-size: .9rem; cursor: pointer; }
+@media (prefers-color-scheme: dark) { .board-search button { color: #10151b; } }
+.back-board { margin: 0 0 12px; font-size: .9rem; }
 
 .loading { text-align: center; padding: 64px 0; color: var(--muted); }
 .spinner { width: 34px; height: 34px; border: 3px solid var(--line); border-top-color: var(--navy); border-radius: 50%; margin: 0 auto 14px; animation: spin 0.9s linear infinite; }

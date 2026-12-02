@@ -5,17 +5,36 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch {} },
 };
 
-const state = { data: null, level: 'all', kind: 'all', person: null, shown: 30 };
+const state = {
+  data: null,
+  level: 'all',
+  kind: 'all',
+  person: null,
+  shown: 30,
+  board: [],
+  boardTotal: 0,
+  boardOffset: 0,
+  boardCongress: null,
+  // default to bills so ceremonial resolutions do not bury lawmaking.
+  boardFilters: { measure: 'bills', chamber: '', since: '', status: '', q: '' },
+};
+
 const LEVEL_LABEL = { federal: 'Federal', state: 'State', county: 'County' };
-const KIND_LABEL = { vote: 'Vote', sponsored: 'Sponsored a bill', cosponsored: 'Co-sponsored a bill', meeting: 'Meeting agenda', minutes: 'Meeting minutes', news: 'County news' };
+const KIND_LABEL = { vote: 'Vote', sponsored: 'Sponsored a bill', cosponsored: 'Co-sponsored a bill', bill: 'Bill', meeting: 'Meeting agenda', minutes: 'Meeting minutes', news: 'County news' };
 const PARTY = { Democrat: 'D', Democratic: 'D', Republican: 'R', Independent: 'I' };
+const BOARD_PAGE = 30;
 
 function show(id) {
-  for (const s of ['welcome', 'loading', 'error', 'results']) $('#' + s).hidden = s !== id && !(id === 'error' && s === 'welcome');
+  for (const s of ['board', 'loading', 'error', 'results']) {
+    const el = $('#' + s);
+    if (!el) continue;
+    el.hidden = s !== id && !(id === 'error' && s === 'board');
+  }
 }
 
 async function load(address) {
   show('loading');
+  $('#loading-copy').textContent = 'Looking up your districts and gathering votes, bills and meetings. This can take 10 to 20 seconds the first time.';
   history.replaceState(null, '', '?address=' + encodeURIComponent(address));
   try {
     const res = await fetch('/api/feed?address=' + encodeURIComponent(address));
@@ -31,6 +50,92 @@ async function load(address) {
     $('#error').textContent = e.message;
     show('error');
   }
+}
+
+function boardQuery() {
+  const p = new URLSearchParams();
+  p.set('limit', String(BOARD_PAGE));
+  p.set('offset', String(state.boardOffset));
+  const f = state.boardFilters;
+  if (f.measure) p.set('measure', f.measure);
+  if (f.chamber) p.set('chamber', f.chamber);
+  if (f.since) p.set('since', f.since);
+  if (f.status) p.set('status', f.status);
+  if (f.q) p.set('q', f.q);
+  return p;
+}
+
+async function loadBoard({ reset = true } = {}) {
+  if (reset) {
+    show('loading');
+    $('#loading-copy').textContent = 'Loading federal legislation from Congress.gov…';
+    state.board = [];
+    state.boardOffset = 0;
+  }
+  try {
+    const res = await fetch(`/api/legislation?${boardQuery()}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Something went wrong.');
+    state.boardCongress = data.congress;
+    state.boardTotal = data.total || 0;
+    state.board = reset ? data.bills : state.board.concat(data.bills);
+    state.boardOffset = state.board.length;
+    renderBoard(data);
+    show('board');
+    if (!new URLSearchParams(location.search).get('address')) {
+      const share = new URLSearchParams();
+      const f = state.boardFilters;
+      if (f.measure) share.set('measure', f.measure);
+      if (f.chamber) share.set('chamber', f.chamber);
+      if (f.since) share.set('since', f.since);
+      if (f.status) share.set('status', f.status);
+      if (f.q) share.set('q', f.q);
+      const qs = share.toString();
+      history.replaceState(null, '', qs ? `/?${qs}` : '/');
+    }
+  } catch (e) {
+    $('#error').textContent = e.message;
+    show('error');
+  }
+}
+
+function renderBoard(data) {
+  const status = $('#board-status');
+  const syncNote = data.sync?.problem
+    ? ` Couldn't refresh from Congress.gov (${data.sync.problem}). Showing saved bills.`
+    : data.sync?.upserted
+      ? ` Updated ${data.sync.upserted} bills from Congress.gov.`
+      : '';
+  const noun = state.boardFilters.measure === 'resolutions' ? 'resolutions' : state.boardFilters.measure === 'bills' ? 'bills' : 'items';
+  if (state.boardTotal || syncNote) {
+    status.hidden = false;
+    status.textContent = `${state.boardTotal} matching ${noun} in the ${state.boardCongress}th Congress catalog.${syncNote}`;
+  } else {
+    status.hidden = true;
+  }
+
+  if (!state.board.length) {
+    $('#board-feed').innerHTML = `<li class="empty">Nothing matches these filters. Try “Everything”, clear the search, or run <code>npm run bills:sync</code> to fill the catalog.</li>`;
+    $('#board-more').hidden = true;
+    return;
+  }
+
+  $('#board-feed').innerHTML = state.board.map(boardCard).join('');
+  const left = Math.max(0, state.boardTotal - state.board.length);
+  $('#board-more').hidden = left <= 0;
+  $('#board-more').textContent = left > 0 ? `Show more (${left} left)` : 'Show more';
+}
+
+function boardCard(i) {
+  const date = i.date
+    ? new Date(i.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+    : '';
+  return `<li class="card federal">
+    <div class="card-meta"><span class="tag federal">Federal</span><span>${esc(KIND_LABEL.bill)}</span>${i.statusLabel ? `<span class="status-pill status-${esc(i.status || 'other')}">${esc(i.statusLabel)}</span>` : ''}${date ? `<span>${date}</span>` : ''}${i.originChamber ? `<span>${esc(i.originChamber)}</span>` : ''}</div>
+    <h3>${i.billLabel ? `<span class="bill">${esc(i.billLabel)}</span> ` : ''}<a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a></h3>
+    ${i.summary ? `<p>${esc(i.summary)}</p>` : ''}
+    <div class="card-meta" style="margin:8px 0 0">Source: ${esc(i.source || 'Congress.gov')}</div>
+  </li>`;
 }
 
 function render() {
@@ -50,6 +155,7 @@ function render() {
     repGroup('state', g.state === 'VA' ? 'Virginia General Assembly' : 'State legislature', officials.state),
     repGroup('county', countyTitle(county), officials.county, county),
   ].join('');
+
   renderFeed();
   renderSources();
 }
@@ -61,7 +167,7 @@ function countyTitle(county) {
 }
 
 function repGroup(level, title, list, county) {
-  let body = list.map(repCard).join('');
+  let body = (list || []).map(repCard).join('');
   if (level === 'county' && !list.length) {
     body = county
       ? `<p class="placeholder-note">Board members aren't listed for this county yet.</p>`
@@ -154,8 +260,6 @@ function titleCase(s = '') {
   return s.toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase()).replace(/\b(Va|Nc|Md|Dc)\b/g, (m) => m.toUpperCase());
 }
 
-// ---- Events ----
-// Swap a photo that fails to load for the person's initials.
 document.addEventListener('error', (e) => {
   const img = e.target;
   if (img.tagName === 'IMG' && img.dataset.initials !== undefined) {
@@ -165,13 +269,30 @@ document.addEventListener('error', (e) => {
     img.replaceWith(span);
   }
 }, true);
+
 $('#addr-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const a = $('#address').value.trim();
   if (a) load(a);
 });
+
+$('#board-more').addEventListener('click', () => loadBoard({ reset: false }));
+
+$('#board-search').addEventListener('submit', (e) => {
+  e.preventDefault();
+  state.boardFilters.q = $('#board-q').value.trim();
+  loadBoard({ reset: true });
+});
+
 document.addEventListener('click', (e) => {
-  const chip = e.target.closest('.chip');
+  const boardChip = e.target.closest('#board-filters .chip');
+  if (boardChip) {
+    const group = boardChip.parentElement.dataset.boardGroup;
+    boardChip.parentElement.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === boardChip));
+    state.boardFilters[group] = boardChip.dataset.value;
+    return loadBoard({ reset: true });
+  }
+  const chip = e.target.closest('#results .chip');
   if (chip) {
     const group = chip.parentElement.dataset.group;
     chip.parentElement.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === chip));
@@ -190,5 +311,27 @@ document.addEventListener('click', (e) => {
   if (e.target.id === 'more') { state.shown += 30; return renderFeed(); }
 });
 
-const initial = new URLSearchParams(location.search).get('address') || store.get('diplomat:address');
-if (initial) { $('#address').value = initial; load(initial); }
+const saved = store.get('diplomat:address');
+if (saved) $('#address').value = saved;
+const params = new URLSearchParams(location.search);
+const fromUrl = params.get('address');
+if (fromUrl) {
+  $('#address').value = fromUrl;
+  load(fromUrl);
+} else {
+  if (params.has('measure')) state.boardFilters.measure = params.get('measure') || '';
+  if (params.has('chamber')) state.boardFilters.chamber = params.get('chamber') || '';
+  if (params.has('since')) state.boardFilters.since = params.get('since') || '';
+  if (params.has('status')) state.boardFilters.status = params.get('status') || '';
+  if (params.has('q')) {
+    state.boardFilters.q = params.get('q') || '';
+    $('#board-q').value = state.boardFilters.q;
+  }
+  for (const group of ['measure', 'chamber', 'since', 'status']) {
+    const value = state.boardFilters[group];
+    const row = document.querySelector(`#board-filters [data-board-group="${group}"]`);
+    if (!row) continue;
+    row.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c.dataset.value === value));
+  }
+  loadBoard();
+}

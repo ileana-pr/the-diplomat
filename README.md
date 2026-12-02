@@ -1,6 +1,6 @@
 # The Diplomat
 
-A personal civic feed. Enter your home address and see your county supervisors, state legislators and members of Congress, how they voted, what they sponsored, and what's on your county board's agenda, newest first.
+A civic feed. The home page lists federal bills and resolutions from the current Congress. Enter your home address to see your county supervisors, state legislators and members of Congress, how they voted, what they sponsored, and what's on your county board's agenda, newest first.
 
 ## Run it
 
@@ -13,7 +13,7 @@ npm install
 npm start
 ```
 
-Then open http://localhost:3000 and enter your address.
+Then open http://localhost:3000 for the federal legislation board, or enter your address for a personal feed.
 
 ## Deploy
 
@@ -28,15 +28,16 @@ Put `CONGRESS_API_KEY` and `OPENSTATES_API_KEY` in the Vercel project settings. 
 
 ## Database
 
-House and Senate votes are saved in a Postgres database from [Neon](https://neon.com), connected to the Vercel project. Vercel gives the live site the database address as `DATABASE_URL`. The tables are listed in [db/schema.sql](db/schema.sql).
+House votes, Senate votes, and the federal bill catalog are saved in a Postgres database from [Neon](https://neon.com), connected to the Vercel project. Vercel gives the live site the database address as `DATABASE_URL`. The tables are listed in [db/schema.sql](db/schema.sql).
 
 ```
 vercel env pull          writes DATABASE_URL to .env.local, for this computer
 npm run db:setup         creates the tables
 npm run senate:upload    uploads Senate vote files saved in data/senate
+npm run bills:sync       downloads all bills for the current Congress into the catalog
 ```
 
-All three are safe to run again. Without `DATABASE_URL`, the site still runs and keeps House and Senate votes in memory until the server stops.
+All of these are safe to run again. Without `DATABASE_URL`, the site still runs and keeps votes and bills in memory until the server stops. The home page also refreshes a few newest bill pages from Congress.gov about every 15 minutes.
 
 ## API keys (both free)
 
@@ -55,7 +56,8 @@ Put them in `.env`. The site runs without them, with less data.
 | Who your members of Congress are | [unitedstates/congress-legislators](https://github.com/unitedstates/congress-legislators) |
 | House votes | Office of the Clerk roll-call XML for the calendar year, saved in the database. A visit finds the highest roll number at most every 15 minutes, then downloads up to 20 missing vote files (newest first). Saved rolls are not downloaded again. The yearly index page often 404s, so the app can also find the newest roll by probing the files. |
 | Senate votes | Senate.gov roll-call XML for the current session, saved in the database. A visit downloads the list of roll calls at most every 15 minutes, then up to 20 vote files: ones the list shows as changed, then ones not saved yet. A saved file that matches the list is not downloaded again. |
-| Federal bills | Congress.gov API |
+| Federal bill catalog (home page) | Congress.gov API (`/api/legislation`), saved in the database |
+| Federal bills your members sponsored | Congress.gov API |
 | Virginia General Assembly | Open States / Plural API |
 | Orange County Board of Supervisors | County Agenda Center and News Flash (CivicPlus) |
 | Background research links | Wikipedia, Ballotpedia, OpenSecrets, FEC, GovTrack, Vote Smart, VPAP, news search |

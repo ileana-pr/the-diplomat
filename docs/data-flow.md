@@ -6,7 +6,7 @@ This document describes that design. The Census script is built. The running app
 
 ## What a request does today
 
-A visitor enters a street address. `server.js` calls `buildFeed` in `lib/feed.js`, which collects three levels of government and returns one feed, newest first.
+The home page calls `/api/legislation`, which reads the federal bill catalog (`lib/bills.js`, `lib/bills-db.js`) and may refresh a few newest pages from Congress.gov. A visitor who enters a street address hits `/api/feed`: `server.js` calls `buildFeed` in `lib/feed.js`, which collects three levels of government and returns one personal feed, newest first.
 
 ```
 address
@@ -63,15 +63,17 @@ These fields already exist on the hand-written sample and are not owned yet. A f
 
 ```
 the-diplomat/
-  server.js                 # HTTP server. One route, /api/feed, builds the feed.
+  server.js                 # HTTP server. /api/feed (personal) and /api/legislation (bill catalog).
   public/                   # The page the browser loads.
   scripts/census-counties.js  # Downloads the Census county file and fills geoid, name, and state.
   scripts/db-setup.js       # Creates the database tables.
   scripts/senate-upload.js  # Uploads vote files in data/senate to the database.
-  db/schema.sql             # The database tables. House and Senate votes live here.
-  lib/                      # Feed building. geo.js, federal.js, state.js, county.js.
+  scripts/bills-sync.js     # Downloads the full federal bill list for a Congress.
+  db/schema.sql             # The database tables. Votes and federal bills live here.
+  lib/                      # Feed building. geo.js, federal.js, state.js, county.js, bills.js.
     senate-db.js            # Reads and writes Senate votes in the database.
     house-db.js             # Reads and writes House roll calls in the database.
+    bills-db.js             # Reads and writes the federal bill catalog.
   test/                     # Sample responses, including an Orange County address.
     fixtures/counties.json  # One filled Orange County record, used only by tests.
   docs/data-flow.md         # This document.
